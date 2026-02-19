@@ -6,6 +6,7 @@ export interface PhoneState {
   wifiEnabled: boolean;
   bluetoothEnabled: boolean;
   airplaneMode: boolean;
+  flashlightEnabled: boolean;
   isLocked: boolean;
   currentApp: string | null; // null for home screen
 }
@@ -23,6 +24,7 @@ export const INITIAL_PHONE_STATE: PhoneState = {
   wifiEnabled: true,
   bluetoothEnabled: false,
   airplaneMode: false,
+  flashlightEnabled: false,
   isLocked: false,
   currentApp: null,
 };
