@@ -46,6 +46,7 @@ export default function App() {
   const [showSuccess, setShowSuccess] = useState(false);
   const [currentTime, setCurrentTime] = useState(new Date());
   const [isQuickSettingsOpen, setIsQuickSettingsOpen] = useState(false);
+  const [isRecentAppsOpen, setIsRecentAppsOpen] = useState(false);
 
   const currentTask = TASKS[currentTaskIndex];
 
@@ -70,6 +71,7 @@ export default function App() {
   const toggleApp = (app: string | null) => {
     setPhoneState(prev => ({ ...prev, currentApp: app }));
     setIsQuickSettingsOpen(false);
+    setIsRecentAppsOpen(false);
   };
 
   const updateState = (updates: Partial<PhoneState>) => {
@@ -84,10 +86,36 @@ export default function App() {
     return date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   };
 
+  const handleBack = () => {
+    if (isQuickSettingsOpen) {
+      setIsQuickSettingsOpen(false);
+    } else if (isRecentAppsOpen) {
+      setIsRecentAppsOpen(false);
+    } else if (phoneState.currentApp) {
+      toggleApp(null);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#F5F5F7] text-[#1D1D1F] font-sans flex flex-col md:flex-row items-center justify-center p-4 gap-8">
+      {/* Flashlight Halo Effect */}
+      <AnimatePresence>
+        {phoneState.flashlightEnabled && (
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 pointer-events-none z-0 overflow-hidden"
+          >
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[800px] bg-white/20 blur-[120px] rounded-full" />
+            <div className="absolute top-[20%] left-1/2 -translate-x-[200px] w-32 h-32 bg-white/40 blur-[40px] rounded-full" />
+            <div className="absolute top-[20%] left-1/2 translate-x-[80px] w-32 h-32 bg-white/40 blur-[40px] rounded-full" />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Task Panel */}
-      <div className="w-full md:w-80 space-y-6 order-2 md:order-1">
+      <div className="w-full md:w-80 space-y-6 order-2 md:order-1 z-10">
         <div className="bg-white rounded-3xl p-6 shadow-sm border border-black/5">
           <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-400 mb-4">Objectif Actuel</h2>
           {currentTaskIndex < TASKS.length ? (
@@ -149,11 +177,11 @@ export default function App() {
       </div>
 
       {/* Phone Simulator */}
-      <div className="relative order-1 md:order-2">
+      <div className="relative order-1 md:order-2 z-10">
         {/* Physical Frame */}
         <div className="w-[320px] h-[640px] bg-[#151619] rounded-[3rem] p-3 shadow-2xl border-[8px] border-[#2A2B2E] relative overflow-hidden">
           {/* Notch */}
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-6 bg-[#151619] rounded-b-2xl z-[60] flex items-center justify-center gap-2">
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-6 bg-[#151619] rounded-b-2xl z-[70] flex items-center justify-center gap-2">
             <div className="w-2 h-2 rounded-full bg-gray-800" />
             <div className="w-8 h-1 rounded-full bg-gray-800" />
           </div>
@@ -165,7 +193,7 @@ export default function App() {
               className="absolute inset-0 bg-cover bg-center z-0 transition-opacity duration-500"
               style={{ 
                 backgroundImage: `url(${WALLPAPER_URL})`,
-                filter: phoneState.currentApp ? 'blur(10px) brightness(0.7)' : 'none'
+                filter: (phoneState.currentApp || isRecentAppsOpen) ? 'blur(10px) brightness(0.7)' : 'none'
               }}
             />
 
@@ -271,9 +299,59 @@ export default function App() {
                   </div>
 
                   <div className="mt-auto flex justify-between items-center text-white/60">
-                    <button className="p-3 bg-white/5 rounded-2xl"><Settings size={20} /></button>
-                    <button className="p-3 bg-white/5 rounded-2xl"><Moon size={20} /></button>
-                    <button className="p-3 bg-white/5 rounded-2xl"><Smartphone size={20} /></button>
+                    <button 
+                      onClick={() => toggleApp('settings')}
+                      className="p-3 bg-white/5 rounded-2xl hover:bg-white/10 transition-colors"
+                    >
+                      <Settings size={20} />
+                    </button>
+                    <button className="p-3 bg-white/5 rounded-2xl hover:bg-white/10 transition-colors"><Moon size={20} /></button>
+                    <button className="p-3 bg-white/5 rounded-2xl hover:bg-white/10 transition-colors"><Smartphone size={20} /></button>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* Recent Apps Overlay */}
+            <AnimatePresence>
+              {isRecentAppsOpen && (
+                <motion.div 
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="absolute inset-0 bg-black/40 backdrop-blur-md z-[80] flex items-center justify-center p-8"
+                  onClick={() => setIsRecentAppsOpen(false)}
+                >
+                  <div className="flex gap-4 overflow-x-auto pb-4 snap-x">
+                    {['settings', 'gmail', 'maps', 'whatsapp', 'phone', 'messages', 'galerie', 'playstore'].map((app) => (
+                      <motion.div 
+                        key={app}
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleApp(app);
+                        }}
+                        className="min-w-[160px] h-[280px] bg-white rounded-2xl shadow-xl flex flex-col snap-center overflow-hidden cursor-pointer"
+                      >
+                        <div className="p-3 border-b flex items-center gap-2">
+                          <div className="w-6 h-6 rounded-md bg-gray-100 flex items-center justify-center">
+                            {app === 'settings' && <Settings size={14} />}
+                            {app === 'gmail' && <Mail size={14} />}
+                            {app === 'maps' && <MapPin size={14} />}
+                            {app === 'whatsapp' && <MessageCircle size={14} />}
+                            {app === 'phone' && <Phone size={14} />}
+                            {app === 'messages' && <Mail size={14} />}
+                            {app === 'galerie' && <ImageIcon size={14} />}
+                            {app === 'playstore' && <Play size={14} />}
+                          </div>
+                          <span className="text-xs font-bold capitalize">{app}</span>
+                        </div>
+                        <div className="flex-1 bg-gray-50 flex items-center justify-center">
+                          <span className="text-[10px] text-gray-400 uppercase tracking-widest">Aperçu</span>
+                        </div>
+                      </motion.div>
+                    ))}
                   </div>
                 </motion.div>
               )}
@@ -289,29 +367,36 @@ export default function App() {
                     phoneState={phoneState} 
                     currentTime={currentTime}
                   />
-                ) : phoneState.currentApp === 'settings' ? (
-                  <SettingsApp 
-                    key="settings" 
-                    onClose={() => toggleApp(null)} 
+                ) : (
+                  <AppContainer 
+                    key={phoneState.currentApp}
+                    app={phoneState.currentApp}
                     phoneState={phoneState}
                     updateState={updateState}
+                    onClose={() => toggleApp(null)}
                   />
-                ) : null}
+                )}
               </AnimatePresence>
             </div>
 
             {/* Navigation Bar */}
             <div className="absolute bottom-0 inset-x-0 h-16 flex items-center justify-center gap-12 z-40">
-              <button className="text-white/40 hover:text-white transition-colors">
+              <button 
+                onClick={() => setIsRecentAppsOpen(!isRecentAppsOpen)}
+                className="text-white/40 hover:text-white transition-colors p-2"
+              >
                 <div className="w-4 h-4 border-2 border-current rounded-sm" />
               </button>
               <button 
                 onClick={() => toggleApp(null)}
-                className="text-white/40 hover:text-white transition-colors"
+                className="text-white/40 hover:text-white transition-colors p-2"
               >
                 <div className="w-5 h-5 border-2 border-current rounded-full" />
               </button>
-              <button className="text-white/40 hover:text-white transition-colors">
+              <button 
+                onClick={handleBack}
+                className="text-white/40 hover:text-white transition-colors p-2"
+              >
                 <ChevronLeft size={24} />
               </button>
             </div>
@@ -342,21 +427,86 @@ export default function App() {
   );
 }
 
-function QuickSettingToggle({ active, icon, label, onClick, disabled }: { active: boolean, icon: React.ReactNode, label: string, onClick?: () => void, disabled?: boolean }) {
+function AppContainer({ app, phoneState, updateState, onClose }: { 
+  app: string, 
+  phoneState: PhoneState, 
+  updateState: (updates: Partial<PhoneState>) => void,
+  onClose: () => void
+}) {
+  if (app === 'settings') {
+    return <SettingsApp onClose={onClose} phoneState={phoneState} updateState={updateState} />;
+  }
+
+  const appConfig: Record<string, { title: string, color: string, icon: React.ReactNode }> = {
+    gmail: { title: 'Gmail', color: 'bg-red-500', icon: <Mail size={20} /> },
+    maps: { title: 'Maps', color: 'bg-green-600', icon: <MapPin size={20} /> },
+    whatsapp: { title: 'WhatsApp', color: 'bg-emerald-500', icon: <MessageCircle size={20} /> },
+    phone: { title: 'Téléphone', color: 'bg-blue-600', icon: <Phone size={20} /> },
+    messages: { title: 'Messages', color: 'bg-green-600', icon: <Mail size={20} /> },
+    galerie: { title: 'Galerie', color: 'bg-orange-500', icon: <ImageIcon size={20} /> },
+    playstore: { title: 'Play Store', color: 'bg-blue-400', icon: <Play size={20} /> },
+  };
+
+  const config = appConfig[app] || { title: 'App', color: 'bg-gray-500', icon: <Smartphone size={20} /> };
+
   return (
-    <button 
-      onClick={onClick}
-      disabled={disabled}
-      className="flex flex-col items-center gap-2 group disabled:opacity-30"
+    <motion.div 
+      initial={{ y: '100%' }}
+      animate={{ y: 0 }}
+      exit={{ y: '100%' }}
+      transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+      className="absolute inset-0 bg-white z-50 flex flex-col"
     >
-      <div className={cn(
-        "w-14 h-14 rounded-3xl flex items-center justify-center transition-all active:scale-95",
-        active ? "bg-white text-black" : "bg-white/10 text-white hover:bg-white/20"
-      )}>
-        {icon}
+      <div className={cn("p-4 text-white flex items-center gap-4", config.color)}>
+        <button onClick={onClose} className="p-1 hover:bg-white/10 rounded-full">
+          <ChevronLeft size={20} />
+        </button>
+        <div className="flex items-center gap-2">
+          {config.icon}
+          <h2 className="text-lg font-bold">{config.title}</h2>
+        </div>
       </div>
-      <span className="text-[10px] text-white font-medium opacity-60">{label}</span>
-    </button>
+      <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
+        <div className={cn("w-20 h-20 rounded-3xl flex items-center justify-center text-white mb-4 shadow-lg", config.color)}>
+          {React.isValidElement(config.icon) ? React.cloneElement(config.icon as React.ReactElement<any>, { size: 40 }) : config.icon}
+        </div>
+        <h3 className="text-xl font-bold text-gray-900">{config.title}</h3>
+        <p className="text-gray-500 mt-2 text-sm">Cette application sera bientôt disponible avec toutes ses fonctionnalités.</p>
+        
+        {/* App-specific mock content */}
+        {app === 'phone' && (
+          <div className="mt-8 grid grid-cols-3 gap-4 w-full max-w-[200px]">
+            {[1,2,3,4,5,6,7,8,9,'*',0,'#'].map(n => (
+              <div key={n} className="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center font-bold text-gray-700">{n}</div>
+            ))}
+          </div>
+        )}
+        
+        {app === 'galerie' && (
+          <div className="mt-8 grid grid-cols-3 gap-2 w-full">
+            {[1,2,3,4,5,6].map(n => (
+              <div key={n} className="aspect-square bg-gray-100 rounded-lg overflow-hidden">
+                <img src={`https://picsum.photos/seed/${n+20}/200`} alt="gallery" className="w-full h-full object-cover" />
+              </div>
+            ))}
+          </div>
+        )}
+
+        {app === 'whatsapp' && (
+          <div className="mt-8 w-full space-y-4">
+            {[1,2,3].map(n => (
+              <div key={n} className="flex items-center gap-3 text-left">
+                <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600 font-bold">U{n}</div>
+                <div className="flex-1 border-b pb-2">
+                  <p className="font-bold text-sm">Utilisateur {n}</p>
+                  <p className="text-xs text-gray-400">Dernier message...</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </motion.div>
   );
 }
 
@@ -414,29 +564,33 @@ function HomeScreen({ onOpenApp, phoneState, currentTime }: { onOpenApp: (app: s
           icon={<MapPin className="text-white" />} 
           label="Maps" 
           color="bg-green-600" 
+          onClick={() => onOpenApp('maps')}
         />
         <AppIcon 
           icon={<Mail className="text-white" />} 
           label="Gmail" 
           color="bg-red-500" 
+          onClick={() => onOpenApp('gmail')}
         />
         <AppIcon 
           icon={<Play className="text-white" />} 
           label="Play Store" 
           color="bg-blue-400" 
+          onClick={() => onOpenApp('playstore')}
         />
         <AppIcon 
           icon={<MessageCircle className="text-white" />} 
           label="WhatsApp" 
           color="bg-emerald-500" 
+          onClick={() => onOpenApp('whatsapp')}
         />
       </div>
 
       {/* Dock */}
       <div className="h-20 bg-white/10 backdrop-blur-md rounded-[2rem] p-3 grid grid-cols-4 gap-3 shadow-xl border border-white/10">
-        <AppIcon icon={<Phone className="text-white" />} label="Téléphone" color="bg-blue-600" />
-        <AppIcon icon={<Mail className="text-white" />} label="Messages" color="bg-green-600" />
-        <AppIcon icon={<ImageIcon className="text-white" />} label="Galerie" color="bg-orange-500" />
+        <AppIcon icon={<Phone className="text-white" />} label="Téléphone" color="bg-blue-600" onClick={() => onOpenApp('phone')} />
+        <AppIcon icon={<Mail className="text-white" />} label="Messages" color="bg-green-600" onClick={() => onOpenApp('messages')} />
+        <AppIcon icon={<ImageIcon className="text-white" />} label="Galerie" color="bg-orange-500" onClick={() => onOpenApp('galerie')} />
         <AppIcon icon={<div className="w-full h-full bg-indigo-600 rounded-xl" />} label="Chrome" color="bg-indigo-600" />
       </div>
     </motion.div>
@@ -665,6 +819,24 @@ function VolumeSlider({ label, value }: { label: string, value: number }) {
         <div className="h-full bg-gray-300" style={{ width: `${value}%` }} />
       </div>
     </div>
+  );
+}
+
+function QuickSettingToggle({ active, icon, label, onClick, disabled }: { active: boolean, icon: React.ReactNode, label: string, onClick?: () => void, disabled?: boolean }) {
+  return (
+    <button 
+      onClick={onClick}
+      disabled={disabled}
+      className="flex flex-col items-center gap-2 group disabled:opacity-30"
+    >
+      <div className={cn(
+        "w-14 h-14 rounded-3xl flex items-center justify-center transition-all active:scale-95",
+        active ? "bg-white text-black" : "bg-white/10 text-white hover:bg-white/20"
+      )}>
+        {icon}
+      </div>
+      <span className="text-[10px] text-white font-medium opacity-60">{label}</span>
+    </button>
   );
 }
 
