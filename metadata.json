@@ -1,0 +1,5 @@
+{
+  "name": "Android Task Master",
+  "description": "Un simulateur de smartphone Android où vous devez accomplir des tâches de configuration réalistes.",
+  "requestFramePermissions": []
+}
