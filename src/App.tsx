@@ -200,7 +200,7 @@ export default function App() {
             {/* Status Bar - Clickable to open Quick Settings */}
             <div 
               onClick={() => setIsQuickSettingsOpen(true)}
-              className="h-10 px-6 flex items-center justify-between text-white text-[11px] font-medium z-50 relative cursor-pointer hover:bg-white/5 transition-colors"
+              className="h-10 px-6 flex items-center justify-between text-white text-[11px] font-medium z-[60] relative cursor-pointer hover:bg-white/5 transition-colors"
             >
               <span>{formatTime(currentTime)}</span>
               <div className="flex items-center gap-1.5">
@@ -457,7 +457,7 @@ function AppContainer({ app, phoneState, updateState, onClose }: {
       transition={{ type: 'spring', damping: 25, stiffness: 200 }}
       className="absolute inset-0 bg-white z-50 flex flex-col"
     >
-      <div className={cn("p-4 text-white flex items-center gap-4", config.color)}>
+      <div className={cn("pt-12 pb-4 px-4 text-white flex items-center gap-4", config.color)}>
         <button onClick={onClose} className="p-1 hover:bg-white/10 rounded-full">
           <ChevronLeft size={20} />
         </button>
@@ -630,7 +630,7 @@ function SettingsApp({ onClose, phoneState, updateState }: {
       className="absolute inset-0 bg-white z-50 flex flex-col"
     >
       {/* Settings Header */}
-      <div className="p-4 border-b flex items-center gap-4">
+      <div className="pt-12 pb-4 px-4 border-b flex items-center gap-4">
         {view !== 'main' && (
           <button onClick={() => setView('main')} className="p-1 hover:bg-gray-100 rounded-full">
             <ChevronLeft size={20} />
